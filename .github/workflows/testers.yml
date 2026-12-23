@@ -1,0 +1,16 @@
+name: TestFlight testers and status
+
+on:
+  workflow_dispatch:
+
+jobs:
+  testers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: ruby scripts/testers.rb

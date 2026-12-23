@@ -1,0 +1,17 @@
+# Measures speech accuracy. Run it from the Actions tab after changing the models or the word list.
+name: Speech eval
+on:
+  workflow_dispatch:
+jobs:
+  eval:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [base.en, small.en, large-v3-v20240930_626MB]
+        words: ["", words]
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install whisperkit-cli
+      - run: python3 scripts/speech_eval.py "${{ matrix.model }}" ${{ matrix.words }}

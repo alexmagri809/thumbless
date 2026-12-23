@@ -1,0 +1,43 @@
+# Run from the Actions tab after adding the four secrets listed in README.md.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app && brew install xcodegen && xcodegen generate
+      - name: App Store Connect key
+        run: |
+          test -n "$TEAM_ID" && test -n "$ASC_KEY_ID" && test -n "$ASC_ISSUER_ID" && test -n "$ASC_KEY_P8" \
+            || { echo "Missing secrets: see README.md"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/keys"
+          # Drops a BOM or CRLFs that a Windows shell can add when the secret is piped in.
+          printf '%s\n' "$ASC_KEY_P8" | tr -d '\r' | LC_ALL=C sed 's/^[^-A-Za-z0-9+\/]*//' > "$RUNNER_TEMP/keys/AuthKey.p8"
+          ruby scripts/check_asc_key.rb
+      # Ad-hoc here because development signing needs a registered iPhone; the export step signs for the App Store.
+      - name: Archive
+        run: |
+          xcodebuild archive -project Thumbless.xcodeproj -scheme Thumbless -configuration Release \
+            -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/Thumbless.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION=10${{ github.run_number }} \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            -skipPackagePluginValidation -skipMacroValidation -quiet
+      - name: Upload to TestFlight
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :teamID $TEAM_ID" ExportOptions.plist
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Thumbless.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"

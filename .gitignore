@@ -1,0 +1,7 @@
+Thumbless.xcodeproj/
+Support/
+build/
+DerivedData/
+snapshots/
+.DS_Store
+xcuserdata/

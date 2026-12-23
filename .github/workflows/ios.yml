@@ -1,0 +1,42 @@
+# Run from the Actions tab, once for each simulator.
+name: iOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      phone:
+        description: Simulator
+        type: choice
+        options: ["iPhone 18 Pro", "iPhone Duo"]
+      test:
+        description: One test, such as ThumblessUITests/DictationUITests/testDarkKeyboards (empty runs them all)
+        type: string
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app && brew install xcodegen && xcodegen generate
+      - name: Unit tests, keyboard snapshots and a live dictation
+        env:
+          PHONE: ${{ inputs.phone }}
+          TEST: ${{ inputs.test }}
+        run: bash scripts/ui_test.sh "$PHONE" "$TEST"
+      # Artifact storage on this account is full, so snapshots go to branches instead.
+      - name: Publish screenshots
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ inputs.phone == 'iPhone Duo' && 'snapshots-duo' || 'snapshots' }}
+        run: |
+          [ -d snapshots ] || { echo "no snapshots"; exit 0; }
+          cd snapshots
+          git init -q -b "$BRANCH"
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Snapshots for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
