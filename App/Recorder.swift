@@ -83,6 +83,7 @@ final class Recorder {
         guard now - lastLevelPost > 0.08 else { return }
         lastLevelPost = now
         AppGroup.defaults.set(level, forKey: SharedKey.level)
+        AppGroup.defaults.set(Date().timeIntervalSince1970, forKey: SharedKey.heartbeat)   // this thread is never held up
         DarwinBus.post(.state)
     }
 

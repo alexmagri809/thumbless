@@ -81,7 +81,7 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
         isShowing = false
         if liveText != nil {   // keep the words already in the field, and stop
-            if SessionStatus.current == .recording { DarwinBus.post(.stop) }
+            if SessionStatus.last == .recording { DarwinBus.post(.stop) }
             finishLive()
         }
     }
@@ -208,7 +208,8 @@ final class KeyboardViewController: UIInputViewController {
         case .transcribing:
             bar.mode = .transcribing
         case .idle, .off:
-            if liveText != nil {
+            // Not when only the heartbeat is late: the words would go in again with the next update.
+            if liveText != nil, [.idle, .off].contains(SessionStatus.last) {
                 resultArrived()   // the finished text, if its own signal hasn't landed yet
                 finishLive()      // otherwise keep the words as they are
             }

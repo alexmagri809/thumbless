@@ -30,6 +30,7 @@ final class KeyView: UIView {
     let kind: KeyKind
     private let label = UILabel()
     private let icon = UIImageView()
+    private var lift: CGFloat = 0 { didSet { if oldValue != lift { setNeedsLayout() } } }
 
     var palette = Palette.light { didSet { restyle() } }
     var isPressed = false { didSet { if oldValue != isPressed { restyle() } } }
@@ -54,8 +55,9 @@ final class KeyView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func setText(_ text: String, size: CGFloat) {
+    func setText(_ text: String, size: CGFloat, lift: CGFloat = 0) {
         label.text = text
+        self.lift = lift
         label.font = .systemFont(ofSize: size)
         icon.image = nil
     }
@@ -79,7 +81,7 @@ final class KeyView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        label.frame = bounds.insetBy(dx: 2, dy: 0)
+        label.frame = bounds.insetBy(dx: 2, dy: 0).offsetBy(dx: 0, dy: -lift)
         icon.frame = bounds
     }
 }

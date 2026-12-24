@@ -37,14 +37,14 @@ enum SharedKey {
     static let fullAccess = "keyboard.fullAccess" // the keyboard can only write this once it has Full Access
 }
 
-/// The app's session as the keyboard sees it. A stale heartbeat means the app is gone.
+/// The app's session as the keyboard sees it.
 enum SessionStatus {
+    /// What the app said last. Its heartbeat can be late while it transcribes.
+    static var last: SessionState { SessionState(rawValue: AppGroup.defaults.string(forKey: SharedKey.state) ?? "") ?? .off }
+
+    /// A stale heartbeat means the app is gone.
     static var current: SessionState {
-        let d = AppGroup.defaults
-        let beat = d.double(forKey: SharedKey.heartbeat)
-        guard Date().timeIntervalSince1970 - beat < 6,
-              let state = SessionState(rawValue: d.string(forKey: SharedKey.state) ?? "") else { return .off }
-        return state
+        Date().timeIntervalSince1970 - AppGroup.defaults.double(forKey: SharedKey.heartbeat) < 6 ? last : .off
     }
 }
 

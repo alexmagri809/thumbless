@@ -107,7 +107,7 @@ final class KeyboardView: UIView {
             switch v.kind {
             case .char(let c):
                 let capital = page != .letters || shift != .off
-                v.setText(display(c), size: (metrics.rowHeight > 44 ? 24 : 22) + (capital ? 0 : 2))
+                v.setText(display(c), size: metrics.letterSize + (capital ? 0 : 2), lift: metrics.letterLift + (capital ? 0 : 1.5))
             case .shift:
                 v.setSymbol(shift == .locked ? "capslock.fill" : shift == .on ? "shift.fill" : "shift")
             case .delete:

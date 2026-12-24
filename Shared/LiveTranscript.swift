@@ -27,6 +27,13 @@ struct LiveTranscript {
     }
 
     func joined(_ tail: String) -> String {
-        [settled, tail.trimmingCharacters(in: .whitespacesAndNewlines)].filter { !$0.isEmpty }.joined(separator: " ")
+        let tail = tail.trimmingCharacters(in: .whitespacesAndNewlines)
+        var head = settled
+        // Whisper ends every piece with a period. One that goes on in lower case was cut mid-sentence.
+        // Keeps the period of "p.m.", and before names such as iPhone.
+        let word = tail.prefix { !$0.isWhitespace }
+        if word.first?.isLowercase == true, word == word.lowercased(), head.hasSuffix("."),
+           head.split(separator: " ").last?.filter({ $0 == "." }).count == 1 { head.removeLast() }
+        return [head, tail].filter { !$0.isEmpty }.joined(separator: " ")
     }
 }

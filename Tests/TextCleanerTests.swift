@@ -47,6 +47,10 @@ final class TextCleanerTests: XCTestCase {
         XCTAssertEqual(t.offset, cut)
         XCTAssertEqual(t.joined(" Second part."), "First part. Second part.")
         XCTAssertEqual(t.joined(""), "First part.")
+        XCTAssertEqual(t.joined("and more."), "First part and more.")
+        XCTAssertEqual(t.joined("iPhone next."), "First part. iPhone next.")
+        t.settle("See you at 3 p.m.", samples: 1)
+        XCTAssertEqual(t.joined("or later."), "First part. See you at 3 p.m. or later.")
     }
 
     func testPrefsSurviveNewFields() throws {

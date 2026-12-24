@@ -24,14 +24,21 @@ struct KeyMetrics: Equatable {
     var sideInset: CGFloat = 6.5
     var keyGap: CGFloat = 6
     var cornerRadius: CGFloat = 8.5
+    var letterSize: CGFloat = 22
+    var letterLift: CGFloat = 1.5   // how far above the middle of the key capitals sit
+    var spaceColumn: CGFloat = 1    // where the space bar starts, counted in z x c v b n m columns
 
     // iOS 27 ends other keyboards 17 pt above the end of Apple's, so upright the last row sits right at the bottom.
     // With the 44 pt bar that starts the keyboard where Apple's starts, and the keys 4 pt higher.
     static let portrait = KeyMetrics(rowHeight: 43, rowGap: 11, topInset: 4, bottomInset: 0)
-    static let large = KeyMetrics(rowHeight: 45, rowGap: 11, topInset: 8, bottomInset: 5)   // Pro Max, iPhone Duo
-    static let landscape = KeyMetrics(rowHeight: 27.5, rowGap: 8, topInset: 8, bottomInset: 3, sideInset: 4, cornerRadius: 7.5)
+    static let large = KeyMetrics(rowHeight: 45, rowGap: 11, topInset: 8, bottomInset: 7)   // Pro Max
+    static let duo = KeyMetrics(rowHeight: 45, rowGap: 11, topInset: 0, bottomInset: 5, letterSize: 24)
+    static let landscape = KeyMetrics(rowHeight: 32, rowGap: 8, topInset: 7, bottomInset: 2, sideInset: 8, cornerRadius: 7.5,
+                                      letterSize: 19, letterLift: 0, spaceColumn: 0.5)
 
-    static func stock(width: CGFloat, compact: Bool) -> KeyMetrics { compact ? landscape : width < 410 ? portrait : large }
+    static func stock(width: CGFloat, compact: Bool) -> KeyMetrics {
+        compact ? landscape : width < 410 ? portrait : width < 445 ? large : duo
+    }
 
     var keysHeight: CGFloat { topInset + rowHeight * 4 + rowGap * 3 + bottomInset }
 
@@ -89,11 +96,12 @@ enum KeyLayout {
 
         // The bottom row lines up with the z x c v b n m columns.
         let z = (W - span(7, unit)) / 2
-        func column(_ i: Int) -> CGFloat { z + CGFloat(i) * (unit + m.keyGap) }
+        func column(_ i: CGFloat) -> CGFloat { z + i * (unit + m.keyGap) }
+        let space = showGlobe ? 1 : m.spaceColumn
         func key(_ kind: KeyKind, from: CGFloat, to: CGFloat) { out.append(KeySlot(kind: kind, frame: rect(from, 3, to - from))) }
-        key(.page(page == .letters ? .numbers : .letters), from: m.sideInset, to: column(showGlobe ? 0 : 1) - m.keyGap)
+        key(.page(page == .letters ? .numbers : .letters), from: m.sideInset, to: column(showGlobe ? 0 : space) - m.keyGap)
         if showGlobe { key(.globe, from: column(0), to: column(1) - m.keyGap) }
-        key(.space, from: column(1), to: column(6) - m.keyGap)
+        key(.space, from: column(space), to: column(6) - m.keyGap)
         key(.mic, from: column(6), to: column(7) - m.keyGap)
         key(.returnKey, from: column(7), to: W - m.sideInset)
         return out

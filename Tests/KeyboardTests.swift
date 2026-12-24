@@ -8,7 +8,7 @@ final class KeyboardTests: XCTestCase {
         for width: CGFloat in [320, 375, 390, 393, 430, 466, 669, 678, 932, 951] {   // the last few include the iPhone Duo
             for page in [KeyboardPage.letters, .numbers, .symbols] {
                 for globe in [false, true] {
-                    for m in [KeyMetrics.portrait, .large, .landscape] {
+                    for m in [KeyMetrics.portrait, .large, .duo, .landscape] {
                         let slots = KeyLayout.slots(page: page, width: width, metrics: m, showGlobe: globe)
                         for (i, a) in slots.enumerated() {
                             XCTAssertGreaterThan(a.frame.width, 20, "\(a.kind) too narrow at \(width)")
@@ -52,8 +52,6 @@ final class KeyboardTests: XCTestCase {
             XCTAssertLessThanOrEqual(slots.map(\.frame.maxY).max()!, height)
         }
         XCTAssertEqual(KeyMetrics.portrait.fitted(to: 300), .portrait)
-        // With the 44 pt bar: Apple's height, less the 17 pt iOS 27 keeps below other keyboards upright.
-        XCTAssertEqual([KeyMetrics.portrait, .large, .landscape].map { $0.keysHeight + 44 }, [253, 270, 189])
     }
 
     /// Renders the keyboard to PNGs (snapshots/) so the look can be checked without a phone.

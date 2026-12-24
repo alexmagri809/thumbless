@@ -11,36 +11,33 @@ final class DictationUITests: XCTestCase {
         app.launchEnvironment["TEST_AUDIO"] = "/tmp/speech.wav"
         app.launch()
         shot("1-home")
-        let download = app.buttons["Download"]
-        if download.waitForExistence(timeout: 3) {
-            download.tap()
-            // The voice model has to be ready before words can appear.
-            for label in ["Downloading the", "Getting the"] {
-                let step = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
-                _ = step.waitForExistence(timeout: 5)
-                XCTAssertTrue(step.waitForNonExistence(timeout: 300), "\(label) never finished")
-            }
-        }
+        getVoiceModel()
 
         let field = openField()
         switchKeyboard(toOurs: true)
         dictate.tap()
-        var seen: [String] = []
+        var seen: [String] = [], times: [Int] = []
+        let start = Date()
         let stop = app.descendants(matching: .any)["Stop dictation"].firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
         for i in 0..<60 where !(seen.last ?? "").contains("elephant") {   // the last word of the speech
             Thread.sleep(forTimeInterval: 1)
             let text = field.value as? String ?? ""
-            if text != seen.last { seen.append(text) }
+            if text != seen.last { seen.append(text); times.append(Int(Date().timeIntervalSince(start))) }
             if i == 6 { shot("5-talking") }
         }
-        print("LIVE:", seen)
+        print("LIVE:", zip(times, seen).map { "\($0)s \($1)" })
         stop.tap()
-        Thread.sleep(forTimeInterval: 12)
+        _ = app.staticTexts["Finishing up"].waitForExistence(timeout: 3)
+        XCTAssertTrue(app.staticTexts["Finishing up"].waitForNonExistence(timeout: 90), "Never finished")
+        Thread.sleep(forTimeInterval: 2)
         let final = field.value as? String ?? ""
         print("FINAL:", final)
         shot("6-finished")
         XCTAssertGreaterThan(seen.count, 3, "Words should build up while talking")
+        for text in seen + [final] {
+            XCTAssertLessThanOrEqual(text.components(separatedBy: "push the fix").count, 2, "Said once, written twice: \(text)")
+        }
         for word in ["GitHub", "restaurant", "budget", "elephant"] {   // start, middle and end
             XCTAssertTrue(final.localizedCaseInsensitiveContains(word), "Lost \(word): \(final)")
         }
@@ -105,6 +102,21 @@ final class DictationUITests: XCTestCase {
         shot("11-apple-keyboard-dark")
         switchKeyboard(toOurs: true)
         shot("12-thumbless-dark")
+    }
+
+    /// The voice model has to be ready before words can appear. A failed download is reported, then tried again.
+    @MainActor
+    private func getVoiceModel() {
+        let busy = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Downloading the' OR label BEGINSWITH 'Getting the'")).firstMatch
+        let button = app.buttons.matching(NSPredicate(format: "label IN {'Download', 'Try again'}")).firstMatch
+        for _ in 0..<4 where button.waitForExistence(timeout: 5) {
+            if button.label == "Try again" { print("MODEL failed:", app.staticTexts.allElementsBoundByIndex.map(\.label)) }
+            button.tap()
+            let start = Date()
+            while busy.waitForExistence(timeout: 8) { _ = busy.waitForNonExistence(timeout: 300) }
+            print("MODEL took", Date().timeIntervalSince(start))
+        }
+        XCTAssertFalse(button.exists, "No voice model")
     }
 
     @MainActor private var keys: XCUIElementQuery { app.descendants(matching: .any) }
