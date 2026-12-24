@@ -2,11 +2,11 @@
 
 Free Wispr Flow-style dictation for iPhone: a keyboard that looks like the stock iOS English keyboard, with a mic key that sends your voice to Whisper and types the result. No word limits, no subscription.
 
-| Typing | Dictating | 123 page |
+| While you talk | When you finish | Your style |
 |---|---|---|
-| ![](docs/1-letters-light.png) | ![](docs/3-recording-light.png) | ![](docs/4-numbers-light-globe.png) |
+| ![](docs/talking.png) | ![](docs/finished.png) | ![](docs/style.png) |
 
-Rendered by the test suite (**Actions > iOS build**). The `snapshots` branches hold the latest, with real simulator screenshots.
+Screenshots from the test suite (**Actions > iOS build**), on a simulated iPhone 18 Pro. The `snapshots` branches hold the latest.
 
 ## How it works
 
