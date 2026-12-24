@@ -20,11 +20,13 @@ final class DictationUITests: XCTestCase {
         let start = Date()
         let stop = app.descendants(matching: .any)["Stop dictation"].firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
-        for i in 0..<60 where !(seen.last ?? "").contains("elephant") {   // the last word of the speech
+        for _ in 0..<60 where !(seen.last ?? "").contains("elephant") {   // the last word of the speech
             Thread.sleep(forTimeInterval: 1)
             let text = field.value as? String ?? ""
-            if text != seen.last { seen.append(text); times.append(Int(Date().timeIntervalSince(start))) }
-            if i == 6 { shot("5-talking") }
+            guard text != seen.last else { continue }
+            seen.append(text)
+            times.append(Int(Date().timeIntervalSince(start)))
+            if seen.count == 3 { shot("5-talking") }
         }
         print("LIVE:", zip(times, seen).map { "\($0)s \($1)" })
         stop.tap()
