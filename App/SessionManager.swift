@@ -49,6 +49,11 @@ final class SessionManager: ObservableObject {
                   AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
             Task { @MainActor in self?.endSession(message: "Dictation stopped by a call or another app") }
         }
+        // iOS stops the engine whenever the mic changes, such as when AirPods connect.
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine,
+                                               queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.micChanged() }
+        }
         if LocalWhisper.isDownloaded { prepareModel() }
     }
 
@@ -69,13 +74,22 @@ final class SessionManager: ObservableObject {
         let audio = AVAudioSession.sharedInstance()
         try audio.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .allowBluetooth, .defaultToSpeaker])
         try audio.setActive(true)
+        try startEngine()
+        sessionStarted()
+    }
+
+    private func micChanged() {
+        guard state != .off, !engine.isRunning else { return }
+        do { try startEngine() } catch { endSession(message: "The microphone was disconnected") }
+    }
+
+    private func startEngine() throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw ThumblessError("No microphone available") }
         recorder.attach(to: input, format: format)
         engine.prepare()
         try engine.start()
-        sessionStarted()
     }
 
     #if DEBUG

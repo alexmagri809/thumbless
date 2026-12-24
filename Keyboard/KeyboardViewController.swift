@@ -49,6 +49,7 @@ final class KeyboardViewController: UIInputViewController {
         view.addSubview(keys)   // above the bar, so key bubbles can overlap it
         bar.delegate = self
         keys.delegate = self
+        keys.shift = prefs.autoCapitalize ? .on : .off   // most fields open empty; corrected once on screen
         keys.globeButton.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         setHeight(barHeight + KeyMetrics.portrait.keysHeight)
         let d = AppGroup.defaults
@@ -59,12 +60,20 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         prefs = Prefs.load()
+        applyAppearance()
+        haptic.prepare()
+    }
+
+    /// iOS 27 can crash a keyboard that reads the text field before it is on screen, and goes back to the previous
+    /// keyboard when one is slow to draw, so everything else waits until here.
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
         isShowing = true
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }   // or keys near the edges lag
         if hasFullAccess { AppGroup.defaults.set(true, forKey: SharedKey.fullAccess) }
         // Here and not in viewDidLoad: one process can hold several keyboards, and signals go to the last to observe.
         DarwinBus.observe(.state) { [weak self] in self?.sessionChanged() }
         DarwinBus.observe(.result) { [weak self] in self?.resultArrived() }
-        haptic.prepare()
         refreshAll()
     }
 
@@ -120,7 +129,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
-        refreshAll()
+        if isShowing { refreshAll() }
     }
 
     private func refreshAll() {
@@ -132,7 +141,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func applyAppearance() {
         let system = (view.window?.traitCollection ?? traitCollection).userInterfaceStyle
-        let dark = textDocumentProxy.keyboardAppearance == .dark || system == .dark
+        let dark = system == .dark || (isShowing && textDocumentProxy.keyboardAppearance == .dark)
         let p: Palette = dark ? .dark : .light
         keys.palette = p
         bar.palette = p
