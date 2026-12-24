@@ -140,7 +140,8 @@ final class DictationUITests: XCTestCase {
             next.tap()
             let start = Date()
             let done = toOurs ? dictate.waitForExistence(timeout: 30) : dictate.waitForNonExistence(timeout: 15)
-            print("SWITCH to", toOurs ? "Thumbless" : "Apple", "try", attempt, done, Date().timeIntervalSince(start))
+            print("SWITCH to", toOurs ? "Thumbless" : "Apple", "try", attempt, done, Date().timeIntervalSince(start), "tapped", start)
+            if !done { shot("0-not-switched") }
         }
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(dictate.exists, toOurs)

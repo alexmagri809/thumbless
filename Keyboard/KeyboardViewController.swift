@@ -110,8 +110,9 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private var stockMetrics: KeyMetrics {
-        var m = KeyMetrics.stock(width: view.bounds.inset(by: view.safeAreaInsets).width,
-                                 compact: traitCollection.verticalSizeClass == .compact)
+        let compact = traitCollection.verticalSizeClass == .compact
+        var m = KeyMetrics.stock(width: view.bounds.inset(by: view.safeAreaInsets).width, compact: compact)
+        if compact { return m }
         // iOS sets keyboards in from the edges of the iPhone Duo, so there the keys need no margin of their own.
         let outside = ((view.window?.screen.bounds.width ?? view.bounds.width) - view.bounds.width) / 2
         m.sideInset = max(0, m.sideInset - max(0, outside))

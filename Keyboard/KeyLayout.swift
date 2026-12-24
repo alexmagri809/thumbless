@@ -33,7 +33,7 @@ struct KeyMetrics: Equatable {
     static let portrait = KeyMetrics(rowHeight: 43, rowGap: 11, topInset: 4, bottomInset: 0)
     static let large = KeyMetrics(rowHeight: 45, rowGap: 11, topInset: 8, bottomInset: 7)   // Pro Max
     static let duo = KeyMetrics(rowHeight: 45, rowGap: 11, topInset: 0, bottomInset: 5, letterSize: 24)
-    static let landscape = KeyMetrics(rowHeight: 32, rowGap: 8, topInset: 7, bottomInset: 2, sideInset: 8, cornerRadius: 7.5,
+    static let landscape = KeyMetrics(rowHeight: 32, rowGap: 8, topInset: 7, bottomInset: 2, sideInset: 4, cornerRadius: 7.5,
                                       letterSize: 19, letterLift: 0, spaceColumn: 0.5)
 
     static func stock(width: CGFloat, compact: Bool) -> KeyMetrics {

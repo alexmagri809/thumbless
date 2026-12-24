@@ -35,5 +35,8 @@ else
   xcrun simctl ui "$UDID" appearance dark
   run "-only-testing:$DARK" || STATUS=1
 fi
+echo "--- keyboard starting"
+sim log show --last 30m --style compact --predicate 'process == "ThumblessKeyboard" OR (eventMessage CONTAINS "utter.keyboard" AND NOT process CONTAINS "UITests")' 2>/dev/null \
+  | grep -vE "TCC|tccd|CFPrefs|defaults|UITraceManager" | cut -c1-260 | awk '{k=substr($2,1,8)} k!=p{n=0;p=k} ++n<=4' | head -150 || true
 for f in ~/Library/Logs/DiagnosticReports/Thumbless*; do [ -f "$f" ] && { echo "--- $f"; head -c 7000 "$f"; echo; }; done
 exit $STATUS
