@@ -6,6 +6,7 @@ final class KeyboardInputView: UIInputView, UIInputViewAudioFeedback {
 }
 
 final class KeyboardViewController: UIInputViewController {
+    private let sizer = UIView()   // fills the keyboard and carries its height
     private let bar = StatusBarView()
     private let keys = KeyboardView()
     private var heightConstraint: NSLayoutConstraint?
@@ -27,7 +28,7 @@ final class KeyboardViewController: UIInputViewController {
         // Copies the view iOS made. With a frame of our own, iOS 27 keeps that height and squeezes the keys.
         let system = inputView
         let v = KeyboardInputView(frame: system?.frame ?? .zero, inputViewStyle: .keyboard)
-        v.allowsSelfSizing = system?.allowsSelfSizing ?? true
+        v.allowsSelfSizing = true
         v.autoresizingMask = system?.autoresizingMask ?? []
         v.translatesAutoresizingMaskIntoConstraints = system?.translatesAutoresizingMaskIntoConstraints ?? true
         inputView = v
@@ -36,6 +37,14 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // iOS 27 ignores a height set on the root view itself, but follows one on a view pinned inside it.
+        sizer.translatesAutoresizingMaskIntoConstraints = false
+        sizer.isUserInteractionEnabled = false
+        view.addSubview(sizer)
+        NSLayoutConstraint.activate([
+            sizer.topAnchor.constraint(equalTo: view.topAnchor), sizer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            sizer.leadingAnchor.constraint(equalTo: view.leadingAnchor), sizer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
         view.addSubview(bar)
         view.addSubview(keys)   // above the bar, so key bubbles can overlap it
         bar.delegate = self
@@ -83,7 +92,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private func setHeight(_ height: CGFloat) {
         if heightConstraint == nil {
-            heightConstraint = view.heightAnchor.constraint(equalToConstant: height)
+            heightConstraint = sizer.heightAnchor.constraint(equalToConstant: height)
             heightConstraint?.priority = UILayoutPriority(999)
             heightConstraint?.isActive = true
         } else if heightConstraint?.constant == height { return }
