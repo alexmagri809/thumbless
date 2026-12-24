@@ -52,8 +52,8 @@ final class KeyboardTests: XCTestCase {
             XCTAssertLessThanOrEqual(slots.map(\.frame.maxY).max()!, height)
         }
         XCTAssertEqual(KeyMetrics.portrait.fitted(to: 300), .portrait)
-        // With the 44 pt bar: the height of Apple's keyboard, upright and sideways.
-        XCTAssertEqual([KeyMetrics.portrait, .large, .landscape].map { $0.keysHeight + 44 }, [270, 270, 189])
+        // With the 44 pt bar: Apple's height, less the 17 pt iOS 27 keeps below other keyboards upright.
+        XCTAssertEqual([KeyMetrics.portrait, .large, .landscape].map { $0.keysHeight + 44 }, [253, 270, 189])
     }
 
     /// Renders the keyboard to PNGs (snapshots/) so the look can be checked without a phone.

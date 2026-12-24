@@ -24,7 +24,7 @@ sim defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduct
 TCC="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/TCC/TCC.db"
 sqlite3 "$TCC" ".schema access" | head -20
 sqlite3 "$TCC" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceKeyboardNetwork', 'com.alexmagri.utter.keyboard', 0, 2, 2, 1, 0), ('kTCCServiceKeyboardNetwork', 'com.alexmagri.utter', 0, 2, 2, 1, 0);"
-run() { xcodebuild test-without-building "${FLAGS[@]}" "$@" 2>&1 | grep -vE "^\s+(Attributes|→)|CoreData|IDETest" | tail -250; }
+run() { xcodebuild test-without-building "${FLAGS[@]}" "$@" 2>&1 | grep -vE "^\s+(Attributes|→)|^ +t = +[0-9.]+s     |CoreData|IDETest" | tail -400; }
 DARK=ThumblessUITests/DictationUITests/testDarkKeyboards
 STATUS=0
 if [ -n "$2" ]; then
@@ -35,4 +35,5 @@ else
   xcrun simctl ui "$UDID" appearance dark
   run "-only-testing:$DARK" || STATUS=1
 fi
+for f in ~/Library/Logs/DiagnosticReports/Thumbless*; do [ -f "$f" ] && { echo "--- $f"; head -c 7000 "$f"; echo; }; done
 exit $STATUS

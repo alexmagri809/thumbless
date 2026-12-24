@@ -56,9 +56,7 @@ final class KeyView: UIView {
 
     func setText(_ text: String, size: CGFloat) {
         label.text = text
-        // Apple's keycap letters are a touch bolder and narrower than the system font.
-        label.font = .systemFont(ofSize: size, weight: text.count == 1 ? .medium : .regular,
-                                 width: text.count == 1 ? UIFont.Width(rawValue: -0.06) : .standard)
+        label.font = .systemFont(ofSize: size)
         icon.image = nil
     }
 

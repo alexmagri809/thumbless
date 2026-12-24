@@ -25,8 +25,9 @@ struct KeyMetrics: Equatable {
     var keyGap: CGFloat = 6
     var cornerRadius: CGFloat = 8.5
 
-    // With the 44 pt bar these make 270 pt upright and 189 pt sideways, the height of Apple's own.
-    static let portrait = KeyMetrics(rowHeight: 43, rowGap: 11, topInset: 8, bottomInset: 13)
+    // iOS 27 ends other keyboards 17 pt above the end of Apple's, so upright the last row sits right at the bottom.
+    // With the 44 pt bar that starts the keyboard where Apple's starts, and the keys 4 pt higher.
+    static let portrait = KeyMetrics(rowHeight: 43, rowGap: 11, topInset: 4, bottomInset: 0)
     static let large = KeyMetrics(rowHeight: 45, rowGap: 11, topInset: 8, bottomInset: 5)   // Pro Max, iPhone Duo
     static let landscape = KeyMetrics(rowHeight: 27.5, rowGap: 8, topInset: 8, bottomInset: 3, sideInset: 4, cornerRadius: 7.5)
 

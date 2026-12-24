@@ -6,7 +6,7 @@ Free Wispr Flow-style dictation for iPhone: a keyboard that looks like the stock
 |---|---|---|
 | ![](docs/1-letters-light.png) | ![](docs/3-recording-light.png) | ![](docs/4-numbers-light-globe.png) |
 
-Rendered by the test suite (**Actions > iOS build**). The `snapshots` and `snapshots-duo` branches hold the latest, with real simulator screenshots.
+Rendered by the test suite (**Actions > iOS build**). The `snapshots` branches hold the latest, with real simulator screenshots.
 
 ## How it works
 

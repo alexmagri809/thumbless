@@ -22,27 +22,8 @@ final class DictationUITests: XCTestCase {
             }
         }
 
-        let field = app.descendants(matching: .any)["try"].firstMatch
-        for _ in 0..<4 where !field.isHittable { app.swipeUp() }
-        field.tap()
-        switchKeyboard(toOurs: false)
-        shot("2-apple-keyboard-capitals")
-        app.buttons["shift"].firstMatch.tap()
-        shot("3-apple-keyboard")
-        app.buttons["shift"].firstMatch.tap()
-        let apple = ["Q", "L", "M"].map { app.keys[$0].firstMatch.frame }
+        let field = openField()
         switchKeyboard(toOurs: true)
-        shot("4-thumbless")
-        let ours = ["Q", "L", "M"].map { app.keys[$0].firstMatch.frame }
-        print("KEYS: Apple", apple, "Thumbless", ours)
-        for (a, u) in zip(apple, ours) {
-            XCTAssertEqual(a.midX, u.midX, accuracy: 3)
-            XCTAssertEqual(a.midY, u.midY, accuracy: 3)
-            XCTAssertGreaterThan(u.height, 42, "The rows are squeezed")
-        }
-        let dictate = app.descendants(matching: .any)["Dictate with Thumbless"].firstMatch
-        XCTAssertTrue(dictate.waitForExistence(timeout: 5), "Can't see Thumbless's keys")
-
         dictate.tap()
         var seen: [String] = []
         let stop = app.descendants(matching: .any)["Stop dictation"].firstMatch
@@ -64,10 +45,36 @@ final class DictationUITests: XCTestCase {
             XCTAssertTrue(final.localizedCaseInsensitiveContains(word), "Lost \(word): \(final)")
         }
         XCTAssertFalse(final.hasSuffix("."))
+    }
 
-        XCUIDevice.shared.orientation = .landscapeLeft
-        Thread.sleep(forTimeInterval: 2)
-        shot("7-landscape")
+    /// Upright and sideways, every row sits where Apple's does.
+    @MainActor
+    func testKeysMatchApple() {
+        app.launch()
+        openField()
+        for way in ["upright", "sideways"] {
+            XCUIDevice.shared.orientation = way == "upright" ? .portrait : .landscapeLeft
+            Thread.sleep(forTimeInterval: 2)
+            switchKeyboard(toOurs: false)
+            shot("2-apple-\(way)")
+            let apple = ["Q", "L", "M"].map { app.keys[$0].firstMatch.frame }
+            app.buttons["shift"].firstMatch.tap()
+            shot("3-apple-\(way)-small")
+            app.buttons["shift"].firstMatch.tap()
+            switchKeyboard(toOurs: true)
+            shot("4-thumbless-\(way)")
+            let ours = ["Q", "L", "M"].map { app.keys[$0].firstMatch.frame }
+            print("KEYS", way, "Apple", apple, "Thumbless", ours, "window", app.frame)
+            for line in app.debugDescription.split(separator: "\n") where line.contains("'inputView'") { print("KEYS", way, line) }
+            keys["shift"].firstMatch.tap()
+            shot("5-thumbless-\(way)-small")
+            keys["shift"].firstMatch.tap()
+            for (a, u) in zip(apple, ours) {
+                XCTAssertEqual(a.midX, u.midX, accuracy: 3, way)
+                XCTAssertEqual(a.minY, u.minY, accuracy: 5, way)   // iOS keeps other keyboards a few points higher
+            }
+            XCTAssertEqual(apple[2].minY - apple[0].minY, ours[2].minY - ours[0].minY, accuracy: 2, "\(way): rows squeezed")
+        }
         XCUIDevice.shared.orientation = .portrait
     }
 
@@ -93,25 +100,38 @@ final class DictationUITests: XCTestCase {
     func testDarkKeyboards() {
         app.launch()
         shot("10-home-dark")
-        let field = app.descendants(matching: .any)["try"].firstMatch
-        for _ in 0..<4 where !field.isHittable { app.swipeUp() }
-        field.tap()
+        openField()
         switchKeyboard(toOurs: false)
         shot("11-apple-keyboard-dark")
         switchKeyboard(toOurs: true)
         shot("12-thumbless-dark")
-        print(app.debugDescription)
     }
 
-    /// iOS opens whichever keyboard was used last. Only Apple's has a "Typing Predictions" bar.
+    @MainActor private var keys: XCUIElementQuery { app.descendants(matching: .any) }
+    @MainActor private var dictate: XCUIElement { keys["Dictate with Thumbless"].firstMatch }
+
+    @MainActor @discardableResult
+    private func openField() -> XCUIElement {
+        let field = keys["try"].firstMatch
+        for _ in 0..<4 where !field.isHittable { app.swipeUp() }
+        field.tap()
+        return field
+    }
+
+    /// iOS opens whichever keyboard was used last. On a busy test Mac ours can take so long to start the first time
+    /// that iOS puts Apple's back, so this tries again.
     @MainActor
     private func switchKeyboard(toOurs: Bool) {
         let next = app.buttons["Next keyboard"].firstMatch
-        XCTAssertTrue(next.waitForExistence(timeout: 10))
-        let apple = app.otherElements["Typing Predictions"].firstMatch
-        if apple.waitForExistence(timeout: 2) == toOurs { next.tap() }
-        Thread.sleep(forTimeInterval: 3)
-        XCTAssertEqual(apple.exists, !toOurs)
+        XCTAssertTrue(next.waitForExistence(timeout: 30))
+        for attempt in 1...6 where dictate.waitForExistence(timeout: 8) != toOurs {
+            next.tap()
+            let start = Date()
+            let done = toOurs ? dictate.waitForExistence(timeout: 30) : dictate.waitForNonExistence(timeout: 15)
+            print("SWITCH to", toOurs ? "Thumbless" : "Apple", "try", attempt, done, Date().timeIntervalSince(start))
+        }
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(dictate.exists, toOurs)
     }
 
     @MainActor

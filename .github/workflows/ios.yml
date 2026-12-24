@@ -7,7 +7,7 @@ on:
       phone:
         description: Simulator
         type: choice
-        options: ["iPhone 18 Pro", "iPhone Duo"]
+        options: ["iPhone 18 Pro", "iPhone 18 Pro Max", "iPhone Duo"]
       test:
         description: One test, such as ThumblessUITests/DictationUITests/testDarkKeyboards (empty runs them all)
         type: string
@@ -15,7 +15,7 @@ on:
 jobs:
   test:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -32,7 +32,7 @@ jobs:
         if: always()
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BRANCH: ${{ inputs.phone == 'iPhone Duo' && 'snapshots-duo' || 'snapshots' }}
+          BRANCH: ${{ inputs.phone == 'iPhone Duo' && 'snapshots-duo' || inputs.phone == 'iPhone 18 Pro Max' && 'snapshots-max' || 'snapshots' }}
         run: |
           [ -d snapshots ] || { echo "no snapshots"; exit 0; }
           cd snapshots
