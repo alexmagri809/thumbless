@@ -136,7 +136,8 @@ final class DictationUITests: XCTestCase {
     private func switchKeyboard(toOurs: Bool) {
         let next = app.buttons["Next keyboard"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 30))
-        for attempt in 1...6 where dictate.waitForExistence(timeout: 8) != toOurs {
+        for attempt in 1...6 {
+            if dictate.waitForExistence(timeout: 8) == toOurs { break }
             next.tap()
             let start = Date()
             let done = toOurs ? dictate.waitForExistence(timeout: 30) : dictate.waitForNonExistence(timeout: 15)
