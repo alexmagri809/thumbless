@@ -19,6 +19,7 @@ final class StatusBarView: UIView {
     weak var delegate: StatusBarDelegate?
     var mode: Mode = .suggestions([]) { didSet { if oldValue != mode { render() } } }
     var palette = Palette.light { didSet { if oldValue != palette { render() } } }
+    var waitingText = "Transcribing…" { didSet { label.text = waitingText; setNeedsLayout() } }
 
     private var suggestionButtons: [UIButton] = []
     private var separators: [UIView] = []
@@ -40,7 +41,7 @@ final class StatusBarView: UIView {
         stopButton.layer.cornerCurve = .continuous
         stopButton.addAction(UIAction { [weak self] _ in self?.delegate?.barStop() }, for: .touchUpInside)
         label.font = .systemFont(ofSize: 15)
-        label.text = "Transcribing…"
+        label.text = waitingText
         messageButton.titleLabel?.font = .systemFont(ofSize: 14)
         messageButton.titleLabel?.numberOfLines = 2
         messageButton.titleLabel?.textAlignment = .center

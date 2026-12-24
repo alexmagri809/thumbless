@@ -40,6 +40,7 @@ final class SessionManager: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: "history"),
            let saved = try? JSONDecoder().decode([HistoryItem].self, from: data) { history = saved }
         publish(.off)
+        defaults.set(false, forKey: SharedKey.modelReady)
         DarwinBus.observe(.start) { [weak self] in self?.startRecording() }
         DarwinBus.observe(.stop) { [weak self] in self?.stopRecording() }
         DarwinBus.observe(.cancel) { [weak self] in self?.cancelRecording() }
@@ -284,6 +285,7 @@ final class SessionManager: ObservableObject {
             }
             do {
                 try await preview.prepare(LocalWhisper.preview, progress: show(0...0.2))
+                defaults.set(true, forKey: SharedKey.modelReady)
                 try await local.prepare(LocalWhisper.accurate, progress: show(0.2...1))
                 model = .ready
             } catch {

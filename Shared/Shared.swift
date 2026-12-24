@@ -29,6 +29,7 @@ enum SharedKey {
     static let heartbeat = "session.heartbeat"
     static let level = "session.level"
     static let liveText = "live.text"             // words so far, while recording
+    static let modelReady = "model.ready"         // false while the voice model loads
     static let resultText = "result.text"
     static let resultID = "result.id"
     static let message = "session.message"

@@ -207,6 +207,7 @@ final class KeyboardViewController: UIInputViewController {
             bar.push(level: d.float(forKey: SharedKey.level))
             showLive(d.string(forKey: SharedKey.liveText) ?? "")
         case .transcribing:
+            bar.waitingText = d.bool(forKey: SharedKey.modelReady) ? "Transcribing…" : "Getting the voice model ready…"
             bar.mode = .transcribing
         case .idle, .off:
             // Not when only the heartbeat is late: the words would go in again with the next update.
